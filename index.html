@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pro TradingView & Bar Replay App</title>
+ <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #131722; color: #d1d4dc; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Top Navigation Bar */
+    .topbar {
+      height: 46px; background: #1e222d; border-bottom: 1px solid #2a2e39;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 10px;
+    }
+    .brand { font-weight: 700; color: #2962ff; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+    .mode-buttons { display: flex; gap: 6px; }
+    button {
+      background: #2a2e39; color: #d1d4dc; border: 1px solid #363a45;
+      padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 500;
+      transition: 0.15s;
+    }
+    button:hover { background: #363a45; }
+    button.active { background: #2962ff; color: #fff; border-color: #2962ff; }
+    
+    /* Main Containers */
+    .view-container { flex: 1; position: relative; width: 100%; height: calc(100vh - 46px); }
+    #live-chart-view, #replay-view { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+    #replay-view { display: none; flex-direction: column; }
+    
+    /* Replay Controls Toolbar */
+    .replay-toolbar {
+      background: #1e222d; padding: 8px 12px; border-bottom: 1px solid #2a2e39;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    }
+    select, input {
+      background: #2a2e39; color: #fff; border: 1px solid #363a45;
+      padding: 5px 8px; border-radius: 4px; font-size: 13px;
+    }
+    .replay-chart-area { flex: 1; position: relative; width: 100%; }
+    #replay-chart { width: 100%; height: 100%; }
+    .status-badge { font-size: 12px; color: #787b86; margin-left: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="brand">📈 MyTradingPro</div>
+    <div class="mode-buttons">
+      <button id="btn-live" class="active" onclick="switchMode('live')">Live TradingView (All Tools)</button>
+      <button id="btn-replay" onclick="switchMode('replay')">⏪ Bar Replay Mode (Free)</button>
+    </div>
+  </div>
+
+  <!-- View 1: Full TradingView Advanced Chart -->
+  <div class="view-container">
+    <div id="live-chart-view">
+      <div class="tradingview-widget-container" style="height:100%;width:100%">
+        <div id="tradingview_chart" style="height:100%;width:100%"></div>
+      </div>
+    </div>
+
+    <!-- View 2: Custom Bar Replay Simulator (Binance Live Data) -->
+    <div id="replay-view">
+      <div class="replay-toolbar">
+        <select id="replay-symbol" onchange="loadReplayData()">
+          <option value="BTCUSDT">BTC/USDT</option>
+          <option value="ETHUSDT">ETH/USDT</option>
+          <option value="PAXGUSDT">GOLD (PAXG/USDT)</option>
+          <option value="SOLUSDT">SOL/USDT</option>
+        </select>
+        <select id="replay-tf" onchange="loadReplayData()">
+          <option value="1m">1m (LTF)</option>
+          <option value="5m">5m (LTF)</option>
+          <option value="15m" selected>15m (LTF)</option>
+          <option value="1h">1H (HTF)</option>
+          <option value="4h">4H (HTF)</option>
+          <option value="1d">1D (HTF)</option>
+        </select>
+        <button onclick="cutBars(50)">✂️ Cut Last 50 Bars</button>
+        <button onclick="stepForward()">⏭️ Next Candle</button>
+        <button id="btn-play" onclick="togglePlay()">▶️ Play</button>
+        <button onclick="addHorizontalLine()">➖ Add Level Line</button>
+        <button onclick="addPositionBox('LONG')">🟢 Long Pos</button>
+        <button onclick="addPositionBox('SHORT')">🔴 Short Pos</button>
+        <button onclick="resetReplay()">🔄 Reset</button>
+        <span class="status-badge" id="replay-status">Diyaar u ah Bar Replay</span>
+      </div>
+      <div class="replay-chart-area">
+        <div id="replay-chart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TradingView Official Widget Script -->
+  <script type="text/javascript" src="https://tradingview.com"></script>
+  <script type="text/javascript">
+    // 1. Initialize Full TradingView Widget
+    new TradingView.widget({
+      "autosize": true,
+      "symbol": "OANDA:XAUUSD",
+      "interval": "60",
+      "timezone": "Africa/Mogadishu",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "enable_publishing": false,
+      "withdateranges": true,
+      "range": "YTD",
+      "hide_side_toolbar": false,
+      "allow_symbol_change": true,
+      "details": true,
+      "hotlist": true,
+      "calendar": true,
+      "show_popup_button": true,
+      "popup_width": "1000",
+      "popup_height": "650",
+      "container_id": "tradingview_chart"
+    });
+
+    // 2. Mode Switcher (Live vs Bar Replay)
+    let replayInitialized = false;
+    function switchMode(mode) {
+      if (mode === 'live') {
+        document.getElementById('live-chart-view').style.display = 'block';
+        document.getElementById('replay-view').style.display = 'none';
+        document.getElementById('btn-live').classList.add('active');
+        document.getElementById('btn-replay').classList.remove('active');
+        stopPlay();
+      } else {
+        document.getElementById('live-chart-view').style.display = 'none';
+        document.getElementById('replay-view').style.display = 'flex';
+        document.getElementById('btn-replay').classList.add('active');
+        document.getElementById('btn-live').classList.remove('active');
+        if (!replayInitialized) {
+          initReplayChart();
+          replayInitialized = true;
+        }
+      }
+    }
+
+    // 3. Custom Bar Replay Engine
+    let chart, candleSeries;
+    let allCandles = [];
+    let currentIndex = 0;
+    let playInterval = null;
+    let priceLines = [];
+
+    function initReplayChart() {
+      const container = document.getElementById('replay-chart');
+      chart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#131722' }, textColor: '#d1d4dc' },
+        grid: { vertLines: { color: '#1f232e' }, horzLines: { color: '#1f232e' } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        timeScale: { timeVisible: true, secondsVisible: false, borderColor: '#2a2e39' },
+        rightPriceScale: { borderColor: '#2a2e39' }
+      });
+
+      candleSeries = chart.addCandlestickSeries({
+        upColor: '#089981', downColor: '#f23645',
+        borderDownColor: '#f23645', borderUpColor: '#089981',
+        wickDownColor: '#f23645', wickUpColor: '#089981',
+      });
+
+      window.addEventListener('resize', () => {
+        chart.resize(container.clientWidth, container.clientHeight);
+      });
+
+      loadReplayData();
+    }
+
+    async function loadReplayData() {
+      stopPlay();
+      clearLines();
+      const symbol = document.getElementById('replay-symbol').value;
+      const tf = document.getElementById('replay-tf').value;
+      document.getElementById('replay-status').innerText = 'Soo dejinaya xogta...';
+
+      try {
+        const res = await fetch(`https://binance.com{symbol}&interval=${tf}&limit=500`);
+        const data = await res.json();
+        allCandles = data.map(d => ({
+          time: d[0] / 1000,
+          open: parseFloat(d[1]),
+          high: parseFloat(d[2]),
+          low: parseFloat(d[3]),
+          close: parseFloat(d[4])
+        }));
+        currentIndex = allCandles.length;
+        candleSeries.setData(allCandles);
+        document.getElementById('replay-status').innerText = `Xogta waa diyaar (${allCandles.length} shamac)`;
+      } catch (e) {
+        document.getElementById('replay-status').innerText = 'Khalad ayaa dhacay soo dejinta xogta.';
+      }
+    }
+
+    function cutBars(count) {
+      stopPlay();
+      if (allCandles.length > count) {
+        currentIndex = allCandles.length - count;
+        candleSeries.setData(allCandles.slice(0, currentIndex));
+        document.getElementById('replay-status').innerText = `Dib loo celiyay ${count} shamac. Riix Next ama Play.`;
+      }
+    }
+
+    function stepForward() {
+      if (currentIndex < allCandles.length) {
+        candleSeries.update(allCandles[currentIndex]);
+        currentIndex++;
+        document.getElementById('replay-status').innerText = `Shamaca ${currentIndex} / ${allCandles.length}`;
+      } else {
+        stopPlay();
+        document.getElementById('replay-status').innerText = 'Dhammaadkii xogta ayaa la gaaray.';
+      }
+    }
+
+    function togglePlay() {
+      if (playInterval) {
+        stopPlay();
+      } else {
+        document.getElementById('btn-play').innerText = '⏸️ Pause';
+        playInterval = setInterval(stepForward, 600);
+      }
+    }
+
+    function stopPlay() {
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
+        document.getElementById('btn-play').innerText = '▶️ Play';
+      }
+    }
+
+    function addHorizontalLine() {
+      if (currentIndex === 0) return;
+      const lastPrice = allCandles[currentIndex - 1].close;
+      const line = candleSeries.createPriceLine({
+        price: lastPrice, color: '#2962ff', lineWidth: 2,
+        lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true, title: 'Level'
+      });
+      priceLines.push(line);
+    }
+
+    function addPositionBox(type) {
+      if (currentIndex === 0) return;
+      const entry = allCandles[currentIndex - 1].close;
+      const step = entry * 0.005; // 0.5% TP/SL
+      const tp = type === 'LONG' ? entry + (step * 2) : entry - (step * 2);
+      const sl = type === 'LONG' ? entry - step : entry + step;
