@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TET COMMUNITY PRO - Live Trading Charts</title>
+    <title>TET COMMUNITY PRO - Full Pro Charts</title>
     <style>
         :root {
             --bg-dark: #0b0e14;
@@ -11,7 +11,6 @@
             --text-main: #e2e8f0;
             --text-muted: #94a3b8;
             --accent: #00d2ff;
-            --accent-hover: #00a8cc;
             --border: #2a2e39;
         }
 
@@ -35,7 +34,7 @@
         header {
             background-color: var(--bg-panel);
             border-bottom: 1px solid var(--border);
-            padding: 12px 24px;
+            padding: 10px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -59,14 +58,14 @@
         }
 
         .brand h1 {
-            font-size: 20px;
+            font-size: 19px;
             letter-spacing: 1px;
             color: #fff;
         }
 
         .market-controls {
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
@@ -74,10 +73,10 @@
             background-color: #1e222d;
             color: var(--text-main);
             border: 1px solid var(--border);
-            padding: 6px 12px;
+            padding: 6px 11px;
             border-radius: 5px;
             cursor: pointer;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 600;
             transition: all 0.2s;
         }
@@ -125,7 +124,7 @@
             flex: 1;
             display: flex;
             width: 100%;
-            height: calc(100vh - 135px);
+            height: calc(100vh - 130px);
         }
 
         #tv_chart_container {
@@ -137,17 +136,12 @@
         footer {
             background-color: var(--bg-panel);
             border-top: 1px solid var(--border);
-            padding: 8px 24px;
+            padding: 7px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             font-size: 12px;
             color: var(--text-muted);
-        }
-
-        footer a {
-            color: var(--accent);
-            text-decoration: none;
         }
 
         @media (max-width: 768px) {
@@ -156,7 +150,7 @@
                 height: auto;
             }
             main {
-                height: 550px;
+                height: 600px;
             }
         }
     </style>
@@ -176,7 +170,8 @@
             <button class="symbol-btn" onclick="loadChart('BINANCE:ETHUSDT', this)">ETH/USDT</button>
             <button class="symbol-btn" onclick="loadChart('OANDA:XAUUSD', this)">GOLD (XAU)</button>
             <button class="symbol-btn" onclick="loadChart('FX:EURUSD', this)">EUR/USD</button>
-            <button class="symbol-btn" onclick="loadChart('NASDAQ:AAPL', this)">APPLE</button>
+            <button class="symbol-btn" onclick="loadChart('FX:GBPUSD', this)">GBP/USD</button>
+            <button class="symbol-btn" onclick="loadChart('FOREXCOM:NAS100', this)">NAS100</button>
         </div>
 
         <!-- Custom Search -->
@@ -218,10 +213,10 @@
     <!-- Footer -->
     <footer>
         <span>&copy; 2026 <strong>TET COMMUNITY PRO</strong>. Xuquuqda oo dhan way dhowran tahay.</span>
-        <span>Xogta Suuqa: Live Market Data</span>
+        <span>Full Drawing Tools & Pro Settings Enabled</span>
     </footer>
 
-    <!-- TradingView Chart Script -->
+    <!-- TradingView Full Chart Script -->
     <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
     <script type="text/javascript">
         function initWidget(symbolName) {
@@ -233,14 +228,30 @@
                 "theme": "dark",
                 "style": "1",
                 "locale": "en",
-                "toolbar_bg": "#f1f3f6",
+                "toolbar_bg": "#151924",
                 "enable_publishing": false,
                 "withdateranges": true,
                 "hide_side_toolbar": false,
+                "hide_top_toolbar": false,
+                "hide_legend": false,
+                "save_image": true,
                 "allow_symbol_change": true,
                 "details": true,
                 "hotlist": true,
                 "calendar": true,
+                "show_popup_button": true,
+                "popup_width": "1000",
+                "popup_height": "650",
+                "enabled_features": [
+                    "study_templates",
+                    "use_localstorage_for_settings",
+                    "side_toolbar_in_fullscreen_mode",
+                    "header_in_fullscreen_mode",
+                    "chart_property_page_style",
+                    "chart_property_page_scales",
+                    "chart_property_page_background",
+                    "chart_property_page_timezone_sessions"
+                ],
                 "studies": [
                     "RSI@tv-basicstudies"
                 ],
@@ -248,7 +259,7 @@
             });
         }
 
-        // Load default chart on page open
+        // Load default chart
         initWidget("BINANCE:BTCUSDT");
 
         // Switch chart from top buttons
