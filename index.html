@@ -4,117 +4,401 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TET COMMUNITY PRO</title>
-
-<script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js"></script>
-
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#131722;color:#d1d4dc;font-family:Arial,sans-serif}
-header{height:55px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#1e222d;border-bottom:1px solid #363a45}
-.logo{font-weight:bold;color:#26a69a;font-size:18px}
-button,select{background:#2a2e39;color:#d1d4dc;border:1px solid #434651;padding:9px;border-radius:4px;cursor:pointer}
-button:hover{background:#434651}
-.toolbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:9px;background:#1e222d}
-.workspace{display:flex;height:calc(100vh - 175px);min-height:400px}
-.chart{flex:1;min-width:0}
-tv-advanced-chart{display:block;width:100%;height:100%}
-.watchlist{width:250px;background:#1e222d;border-left:1px solid #363a45;padding:12px;overflow:auto}
-.watchlist h3{margin-top:0}
-.symbol{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #363a45;font-size:13px}
-.positive{color:#26a69a}.negative{color:#ef5350}
-.bottom{display:flex;gap:7px;overflow-x:auto;padding:10px;background:#1e222d;border-top:1px solid #363a45}
-.settings{display:none;background:#1e222d;padding:15px;border-top:1px solid #434651}
-.settings.active{display:block}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
-.setting-content{padding:12px;background:#262a36;border-radius:6px;min-height:60px}
+header,.toolbar,.bottom{background:#1e222d;border-bottom:1px solid #363a45;padding:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between}
+.logo{font-size:18px;font-weight:bold;color:#26a69a}
+button,select{background:#2a2e39;color:#d1d4dc;border:1px solid #434651;padding:8px 10px;border-radius:4px;cursor:pointer}
+button:hover,button.active{background:#26a69a;color:#071b19}
+.workspace{display:flex;height:calc(100vh - 160px);min-height:440px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+#chart{height:72%;min-height:250px}
+#rsi{height:28%;min-height:100px;border-top:1px solid #363a45}
+.watchlist{width:230px;background:#1e222d;border-left:1px solid #363a45;padding:10px;overflow:auto}
+.watchlist h3{margin:5px 0 12px}
+.symbol{display:flex;justify-content:space-between;padding:12px 5px;border-bottom:1px solid #363a45;cursor:pointer;font-size:13px}
+.symbol:hover,.symbol.selected{background:#2a2e39}
+.muted{color:#848e9c;font-size:12px}
+.panel{display:none;background:#1e222d;padding:12px;border-top:1px solid #434651}
+.panel.show{display:block}
+#status{padding:7px 12px;color:#26a69a;font-size:12px;background:#1e222d}
+#result{white-space:pre-line;margin-top:10px;color:#d1d4dc}
 @media(max-width:650px){
 .workspace{height:calc(100vh - 190px)}
-.watchlist{width:125px;padding:7px}
+.watchlist{width:125px;padding:6px}
 .symbol{font-size:11px;flex-direction:column;gap:5px}
 .logo{font-size:14px}
+button,select{padding:7px;font-size:11px}
 }
 </style>
 </head>
-
 <body>
 <header>
-<div class="logo">TET COMMUNITY PRO</div>
-<div>
-<button onclick="toggleWatchlist()">Watchlist</button>
-<button onclick="toggleSettings()">⚙ Settings</button>
-</div>
+ <div class="logo">TET COMMUNITY PRO</div>
+ <div>
+  <button onclick="toggleWatchlist()">Watchlist</button>
+  <button onclick="togglePanel('settings')">⚙ Settings</button>
+ </div>
 </header>
 
 <div class="toolbar">
-<button>＋ Symbol</button>
-<button>1m</button><button>5m</button><button>15m</button>
-<button>1H</button><button>4H</button><button>1D</button>
-<button>1W</button><button>1M</button>
-<button>Indicators</button>
-<button>Drawing Tools</button>
-<button>Compare</button>
-<button>Fullscreen</button>
+ <select id="symbolSelect" onchange="changeSymbol(this.value)">
+  <option value="PAXGUSDT">XAUUSD · Gold proxy</option>
+  <option value="BTCUSDT">BTCUSD</option>
+  <option value="ETHUSDT">ETHUSD</option>
+  <option value="SOLUSDT">SOLUSD</option>
+  <option value="BNBUSDT">BNBUSD</option>
+ </select>
+ <button onclick="changeInterval('1m')">1m</button>
+ <button onclick="changeInterval('5m')">5m</button>
+ <button onclick="changeInterval('15m')">15m</button>
+ <button onclick="changeInterval('1h')">1H</button>
+ <button onclick="changeInterval('4h')">4H</button>
+ <button onclick="changeInterval('1d')">1D</button>
+ <button onclick="changeInterval('1w')">1W</button>
+ <button onclick="toggleRSI()">RSI</button>
+ <select id="drawingSelect" onchange="setDrawing(this.value)">
+  <option value="">Drawing Tools</option>
+  <option value="horizontal">Horizontal Line</option>
+  <option value="trendline">Trendline</option>
+ </select>
+ <button onclick="clearDrawings()">Clear Drawings</button>
+ <button onclick="fitChart()">Fit</button>
 </div>
 
 <div class="workspace">
-<div class="chart">
-<tv-advanced-chart allow-symbol-change></tv-advanced-chart>
+ <main class="main">
+  <div id="chart"></div>
+  <div id="rsi"></div>
+ </main>
+ <aside class="watchlist" id="watchlist">
+  <h3>Watchlist</h3>
+  <div class="muted">CRYPTO / GOLD</div>
+  <div class="symbol selected" onclick="changeSymbol('PAXGUSDT')"><b>GOLD</b><span>PAXG/USDT</span></div>
+  <div class="symbol" onclick="changeSymbol('BTCUSDT')"><b>BTCUSD</b><span>Bitcoin</span></div>
+  <div class="symbol" onclick="changeSymbol('ETHUSDT')"><b>ETHUSD</b><span>Ethereum</span></div>
+  <div class="symbol" onclick="changeSymbol('SOLUSDT')"><b>SOLUSD</b><span>Solana</span></div>
+  <div class="symbol" onclick="changeSymbol('BNBUSDT')"><b>BNBUSD</b><span>BNB</span></div>
+  <hr style="border-color:#363a45">
+  <div class="muted">Forex symbols need a separate forex data provider.</div>
+ </aside>
 </div>
 
-<aside class="watchlist" id="watchlist">
-<h3>Watchlist</h3>
-<div class="symbol"><b>EURUSD</b><span class="positive">Forex</span></div>
-<div class="symbol"><b>GBPUSD</b><span class="positive">Forex</span></div>
-<div class="symbol"><b>USDJPY</b><span class="negative">Forex</span></div>
-<div class="symbol"><b>XAUUSD</b><span class="positive">Gold</span></div>
-<div class="symbol"><b>BTCUSD</b><span>Crypto</span></div>
-<div class="symbol"><b>ETHUSD</b><span>Crypto</span></div>
-<div class="symbol"><b>US30</b><span>Index</span></div>
-<div class="symbol"><b>NAS100</b><span>Index</span></div>
-</aside>
-</div>
+<div id="status">Connecting to market data...</div>
 
 <div class="bottom">
-<button onclick="toggleSettings()">⚙ Settings</button>
-<button>Chart</button>
-<button>Watchlist</button>
-<button>Alerts</button>
-<button>Object Tree</button>
-<button>Trading Panel</button>
+ <button onclick="togglePanel('replay')">Replay</button>
+ <button onclick="runBacktest()">Backtesting</button>
+ <button onclick="togglePanel('settings')">Settings</button>
+ <button onclick="toggleWatchlist()">Watchlist</button>
 </div>
 
-<section class="settings" id="settings">
-<h3>Chart Settings</h3>
-<div class="tabs">
-<button onclick="showTab('symbol')">Symbol</button>
-<button onclick="showTab('scales')">Scales</button>
-<button onclick="showTab('canvas')">Canvas</button>
-<button onclick="showTab('status')">Status Line</button>
-<button onclick="showTab('events')">Events</button>
-</div>
-<div class="setting-content" id="settingContent">
-Select a settings category.
-</div>
+<section class="panel" id="replay">
+ <b>Bar Replay</b>
+ <p class="muted">Move through loaded historical candles one by one.</p>
+ <button onclick="startReplay()">Start Replay</button>
+ <button onclick="nextReplay()">Next Candle ▶</button>
+ <button onclick="stopReplay()">Stop / Reset</button>
+ <span id="replayStatus" class="muted"></span>
+</section>
+
+<section class="panel" id="backtest">
+ <b>Strategy Tester · SMA 10 / SMA 30</b>
+ <p class="muted">A simple historical moving-average crossover test. Results exclude fees and slippage.</p>
+ <button onclick="runBacktest()">Run Backtest</button>
+ <div id="result"></div>
+</section>
+
+<section class="panel" id="settings">
+ <b>Chart Settings</b>
+ <button onclick="setTheme('dark')">Dark</button>
+ <button onclick="setTheme('light')">Light</button>
+ <button onclick="toggleRSI()">Show / Hide RSI</button>
+ <p class="muted">Symbol: selected market · Scales: automatic · Canvas: chart background · Status Line: market connection.</p>
 </section>
 
 <script>
+const chartEl=document.getElementById('chart');
+const rsiEl=document.getElementById('rsi');
+
+const chart=LightweightCharts.createChart(chartEl,{
+ layout:{background:{type:'solid',color:'#131722'},textColor:'#d1d4dc'},
+ grid:{vertLines:{color:'#252a36'},horzLines:{color:'#252a36'}},
+ crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+ rightPriceScale:{borderColor:'#363a45'},
+ timeScale:{borderColor:'#363a45',timeVisible:true,secondsVisible:false},
+ width:chartEl.clientWidth,height:chartEl.clientHeight
+});
+
+const candles=chart.addSeries(LightweightCharts.CandlestickSeries,{
+ upColor:'#26a69a',downColor:'#ef5350',
+ borderUpColor:'#26a69a',borderDownColor:'#ef5350',
+ wickUpColor:'#26a69a',wickDownColor:'#ef5350'
+});
+
+const rsiChart=LightweightCharts.createChart(rsiEl,{
+ layout:{background:{type:'solid',color:'#131722'},textColor:'#d1d4dc'},
+ grid:{vertLines:{color:'#252a36'},horzLines:{color:'#252a36'}},
+ rightPriceScale:{borderColor:'#363a45'},
+ timeScale:{visible:false},
+ width:rsiEl.clientWidth,height:rsiEl.clientHeight
+});
+const rsiLine=rsiChart.addSeries(LightweightCharts.LineSeries,{
+ color:'#ab47bc',lineWidth:2
+});
+
+let currentSymbol='PAXGUSDT';
+let interval='1h';
+let allData=[];
+let replayIndex=0;
+let replayMode=false;
+let drawingMode='';
+let firstPoint=null;
+let drawings=[];
+let rsiVisible=true;
+
+function setStatus(message){
+ document.getElementById('status').textContent=message;
+}
+
+function calculateRSI(data,period=14){
+ const output=[];
+ for(let i=period;i<data.length;i++){
+  let gains=0,losses=0;
+  for(let j=i-period+1;j<=i;j++){
+   const change=data[j].close-data[j-1].close;
+   if(change>0)gains+=change;
+   else losses-=change;
+  }
+  const avgGain=gains/period;
+  const avgLoss=losses/period;
+  const value=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
+  output.push({time:data[i].time,value});
+ }
+ return output;
+}
+
+async function loadMarket(){
+ setStatus('Loading '+currentSymbol+' historical data...');
+ try{
+  const url='https://api.binance.com/api/v3/klines?symbol='+
+   currentSymbol+'&interval='+interval+'&limit=500';
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Market data service returned '+response.status);
+  const rows=await response.json();
+  if(!Array.isArray(rows)||!rows.length)throw new Error('No market data available');
+  allData=rows.map(r=>({
+   time:Math.floor(r[0]/1000),
+   open:Number(r[1]),high:Number(r[2]),
+   low:Number(r[3]),close:Number(r[4])
+  }));
+  candles.setData(allData);
+  rsiLine.setData(calculateRSI(allData));
+  chart.timeScale().fitContent();
+  rsiChart.timeScale().fitContent();
+  replayIndex=allData.length-1;
+  setStatus('Connected · '+currentSymbol+' · '+interval+' · '+allData.length+' candles');
+  updateWatchlistSelection();
+ }catch(error){
+  setStatus('Market data error: '+error.message+
+   '. Check your internet connection or try another symbol.');
+  allData=[];
+  candles.setData([]);
+  rsiLine.setData([]);
+ }
+}
+
+function changeSymbol(symbol){
+ currentSymbol=symbol;
+ document.getElementById('symbolSelect').value=symbol;
+ clearDrawings();
+ loadMarket();
+}
+
+function changeInterval(value){
+ interval=value;
+ loadMarket();
+}
+
+function updateWatchlistSelection(){
+ document.querySelectorAll('.symbol').forEach(el=>el.classList.remove('selected'));
+}
+
 function toggleWatchlist(){
-const w=document.getElementById('watchlist');
-w.style.display=w.style.display==='none'?'block':'none';
+ const w=document.getElementById('watchlist');
+ w.style.display=w.style.display==='none'?'block':'none';
+ setTimeout(resizeCharts,100);
 }
-function toggleSettings(){
-document.getElementById('settings').classList.toggle('active');
+
+function togglePanel(id){
+ document.querySelectorAll('.panel').forEach(p=>{
+  if(p.id!==id)p.classList.remove('show');
+ });
+ document.getElementById(id).classList.toggle('show');
 }
-function showTab(tab){
-const content={
-symbol:'Symbol Settings: Symbol display, price format and symbol information.',
-scales:'Scales: Price scale, percentage scale and logarithmic scale options.',
-canvas:'Canvas: Background, grid lines and chart appearance.',
-status:'Status Line: Symbol information, OHLC values and indicator status.',
-events:'Events: Earnings, dividends and economic events display.'
-};
-document.getElementById('settingContent').textContent=content[tab];
+
+function toggleRSI(){
+ rsiVisible=!rsiVisible;
+ rsiEl.style.display=rsiVisible?'block':'none';
+ setTimeout(resizeCharts,100);
 }
+
+function resizeCharts(){
+ chart.applyOptions({width:chartEl.clientWidth,height:chartEl.clientHeight});
+ rsiChart.applyOptions({width:rsiEl.clientWidth,height:rsiEl.clientHeight});
+}
+window.addEventListener('resize',resizeCharts);
+
+function fitChart(){
+ chart.timeScale().fitContent();
+ rsiChart.timeScale().fitContent();
+}
+
+function setDrawing(mode){
+ drawingMode=mode;
+ firstPoint=null;
+ if(mode)setStatus('Drawing mode: '+mode+'. Click the chart to draw.');
+}
+
+chart.subscribeClick(param=>{
+ if(!drawingMode||!param.point||!param.time)return;
+ const price=candles.coordinateToPrice(param.point.y);
+ if(price===null)return;
+ if(drawingMode==='horizontal'){
+  const line=candles.createPriceLine({
+   price:price,color:'#f0b90b',lineWidth:2,
+   lineStyle:LightweightCharts.LineStyle.Solid,
+   axisLabelVisible:true,title:'TET'
+  });
+  drawings.push({type:'horizontal',line});
+  setStatus('Horizontal line added.');
+  drawingMode='';
+  document.getElementById('drawingSelect').value='';
+  return;
+ }
+ if(drawingMode==='trendline'){
+  if(!firstPoint){
+   firstPoint={time:param.time,value:price};
+   setStatus('Trendline: click the second point.');
+  }else{
+   const points=[firstPoint,{time:param.time,value:price}].sort((a,b)=>a.time-b.time);
+   const line=chart.addSeries(LightweightCharts.LineSeries,{
+    color:'#f0b90b',lineWidth:2,priceLineVisible:false,lastValueVisible:false
+   });
+   line.setData(points);
+   drawings.push({type:'trendline',line});
+   drawingMode='';
+   firstPoint=null;
+   document.getElementById('drawingSelect').value='';
+   setStatus('Trendline added.');
+  }
+ }
+});
+
+function clearDrawings(){
+ drawings.forEach(d=>{
+  try{
+   if(d.type==='horizontal')candles.removePriceLine(d.line);
+   else chart.removeSeries(d.line);
+  }catch(e){}
+ });
+ drawings=[];
+ firstPoint=null;
+}
+
+function startReplay(){
+ if(!allData.length)return;
+ replayMode=true;
+ replayIndex=Math.min(100,allData.length-1);
+ showReplay();
+ document.getElementById('replayStatus').textContent='Replay ready.';
+}
+
+function nextReplay(){
+ if(!allData.length)return;
+ if(replayIndex>=allData.length-1){
+  replayMode=false;
+  document.getElementById('replayStatus').textContent='End of available data.';
+  return;
+ }
+ replayIndex++;
+ showReplay();
+}
+
+function showReplay(){
+ candles.setData(allData.slice(0,replayIndex+1));
+ document.getElementById('replayStatus').textContent=
+  'Candle '+(replayIndex+1)+' / '+allData.length;
+}
+
+function stopReplay(){
+ replayMode=false;
+ replayIndex=allData.length-1;
+ candles.setData(allData);
+ document.getElementById('replayStatus').textContent='Replay stopped.';
+}
+
+function sma(data,index,period){
+ if(index<period-1)return null;
+ let total=0;
+ for(let i=index-period+1;i<=index;i++)total+=data[i].close;
+ return total/period;
+}
+
+function runBacktest(){
+ if(allData.length<35){
+  document.getElementById('result').textContent='Not enough historical candles.';
+  togglePanel('backtest');
+  return;
+ }
+ let position=false,entry=0,trades=0,wins=0;
+ let equity=0;
+ for(let i=30;i<allData.length;i++){
+  const fastNow=sma(allData,i,10);
+  const slowNow=sma(allData,i,30);
+  const fastPrev=sma(allData,i-1,10);
+  const slowPrev=sma(allData,i-1,30);
+  if(!position&&fastPrev<=slowPrev&&fastNow>slowNow){
+   position=true;
+   entry=allData[i].close;
+  }else if(position&&fastPrev>=slowPrev&&fastNow<slowNow){
+   const result=allData[i].close-entry;
+   equity+=result;
+   trades++;
+   if(result>0)wins++;
+   position=false;
+  }
+ }
+ const winRate=trades?(wins/trades*100).toFixed(1):'0.0';
+ document.getElementById('result').textContent=
+  'Symbol: '+currentSymbol+
+  '\nStrategy: SMA 10 / SMA 30 crossover'+
+  '\nClosed trades: '+trades+
+  '\nWinning trades: '+wins+
+  '\nWin rate: '+winRate+'%'+
+  '\nNet price difference: '+equity.toFixed(4)+
+  '\n\nEducational test only. Excludes fees, slippage and execution risk.';
+ document.getElementById('backtest').classList.add('show');
+}
+
+function setTheme(theme){
+ const light=theme==='light';
+ chart.applyOptions({
+  layout:{background:{type:'solid',color:light?'#ffffff':'#131722'},
+  textColor:light?'#222':'#d1d4dc'},
+  grid:{vertLines:{color:light?'#eeeeee':'#252a36'},
+  horzLines:{color:light?'#eeeeee':'#252a36'}}
+ });
+ rsiChart.applyOptions({
+  layout:{background:{type:'solid',color:light?'#ffffff':'#131722'},
+  textColor:light?'#222':'#d1d4dc'}
+ });
+}
+
+loadMarket();
 </script>
 </body>
 </html>
