@@ -1,3 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TET COMMUNITY PRO</title>
+
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js"></script>
 
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#131722;color:#d1d4dc;font-family:Arial,sans-serif}
+header{height:55px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#1e222d;border-bottom:1px solid #363a45}
+.logo{font-weight:bold;color:#26a69a;font-size:18px}
+button,select{background:#2a2e39;color:#d1d4dc;border:1px solid #434651;padding:9px;border-radius:4px;cursor:pointer}
+button:hover{background:#434651}
+.toolbar{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:9px;background:#1e222d}
+.workspace{display:flex;height:calc(100vh - 175px);min-height:400px}
+.chart{flex:1;min-width:0}
+tv-advanced-chart{display:block;width:100%;height:100%}
+.watchlist{width:250px;background:#1e222d;border-left:1px solid #363a45;padding:12px;overflow:auto}
+.watchlist h3{margin-top:0}
+.symbol{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #363a45;font-size:13px}
+.positive{color:#26a69a}.negative{color:#ef5350}
+.bottom{display:flex;gap:7px;overflow-x:auto;padding:10px;background:#1e222d;border-top:1px solid #363a45}
+.settings{display:none;background:#1e222d;padding:15px;border-top:1px solid #434651}
+.settings.active{display:block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.setting-content{padding:12px;background:#262a36;border-radius:6px;min-height:60px}
+@media(max-width:650px){
+.workspace{height:calc(100vh - 190px)}
+.watchlist{width:125px;padding:7px}
+.symbol{font-size:11px;flex-direction:column;gap:5px}
+.logo{font-size:14px}
+}
+</style>
+</head>
+
+<body>
+<header>
+<div class="logo">TET COMMUNITY PRO</div>
+<div>
+<button onclick="toggleWatchlist()">Watchlist</button>
+<button onclick="toggleSettings()">⚙ Settings</button>
+</div>
+</header>
+
+<div class="toolbar">
+<button>＋ Symbol</button>
+<button>1m</button><button>5m</button><button>15m</button>
+<button>1H</button><button>4H</button><button>1D</button>
+<button>1W</button><button>1M</button>
+<button>Indicators</button>
+<button>Drawing Tools</button>
+<button>Compare</button>
+<button>Fullscreen</button>
+</div>
+
+<div class="workspace">
+<div class="chart">
 <tv-advanced-chart allow-symbol-change></tv-advanced-chart>
+</div>
+
+<aside class="watchlist" id="watchlist">
+<h3>Watchlist</h3>
+<div class="symbol"><b>EURUSD</b><span class="positive">Forex</span></div>
+<div class="symbol"><b>GBPUSD</b><span class="positive">Forex</span></div>
+<div class="symbol"><b>USDJPY</b><span class="negative">Forex</span></div>
+<div class="symbol"><b>XAUUSD</b><span class="positive">Gold</span></div>
+<div class="symbol"><b>BTCUSD</b><span>Crypto</span></div>
+<div class="symbol"><b>ETHUSD</b><span>Crypto</span></div>
+<div class="symbol"><b>US30</b><span>Index</span></div>
+<div class="symbol"><b>NAS100</b><span>Index</span></div>
+</aside>
+</div>
+
+<div class="bottom">
+<button onclick="toggleSettings()">⚙ Settings</button>
+<button>Chart</button>
+<button>Watchlist</button>
+<button>Alerts</button>
+<button>Object Tree</button>
+<button>Trading Panel</button>
+</div>
+
+<section class="settings" id="settings">
+<h3>Chart Settings</h3>
+<div class="tabs">
+<button onclick="showTab('symbol')">Symbol</button>
+<button onclick="showTab('scales')">Scales</button>
+<button onclick="showTab('canvas')">Canvas</button>
+<button onclick="showTab('status')">Status Line</button>
+<button onclick="showTab('events')">Events</button>
+</div>
+<div class="setting-content" id="settingContent">
+Select a settings category.
+</div>
+</section>
+
+<script>
+function toggleWatchlist(){
+const w=document.getElementById('watchlist');
+w.style.display=w.style.display==='none'?'block':'none';
+}
+function toggleSettings(){
+document.getElementById('settings').classList.toggle('active');
+}
+function showTab(tab){
+const content={
+symbol:'Symbol Settings: Symbol display, price format and symbol information.',
+scales:'Scales: Price scale, percentage scale and logarithmic scale options.',
+canvas:'Canvas: Background, grid lines and chart appearance.',
+status:'Status Line: Symbol information, OHLC values and indicator status.',
+events:'Events: Earnings, dividends and economic events display.'
+};
+document.getElementById('settingContent').textContent=content[tab];
+}
+</script>
+</body>
+</html>
